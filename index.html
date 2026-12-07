@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>معرض الفيديوهات</title>
+    <style>
+        :root {
+            --primary-blue: #0066ff;
+            --dark-blue: #0047b3;
+            --light-blue: #e6f0ff;
+            --bg-white: #ffffff;
+            --card-bg: #f8faff;
+            --text-dark: #1a202c;
+            --text-gray: #64748b;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-white);
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 102, 255, 0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .admin-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: 0.3s;
+        }
+
+        .admin-btn:hover {
+            background: white;
+            color: var(--primary-blue);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 25px auto;
+            padding: 0 15px;
+        }
+
+        #admin-panel {
+            display: none;
+            background: var(--light-blue);
+            border: 2px solid var(--primary-blue);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        #admin-panel h2 {
+            color: var(--dark-blue);
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+        }
+
+        .upload-btn {
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.3s;
+        }
+
+        .upload-btn:hover {
+            background: var(--dark-blue);
+        }
+
+        .upload-btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        #status-msg {
+            margin-top: 10px;
+            font-weight: bold;
+            text-align: center;
+            color: var(--dark-blue);
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .video-card {
+            background: var(--card-bg);
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s;
+        }
+
+        .video-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--primary-blue);
+        }
+
+        .video-card video {
+            width: 100%;
+            max-height: 400px;
+            background: #000;
+            display: block;
+        }
+
+        .video-info {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .video-title {
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 1rem;
+        }
+
+        .delete-btn {
+            display: none;
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        body.admin-mode .delete-btn {
+            display: inline-block;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--text-gray);
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🎬 مكتبة الفيديوهات</h1>
+    <button class="admin-btn" onclick="toggleAdmin()">إدارة الموقع 🔒</button>
+</header>
+
+<div class="container">
+    <div id="admin-panel">
+        <h2>➕ إضافة فيديو جديد</h2>
+        <div class="form-group">
+            <label>عنوان الفيديو (اختياري):</label>
+            <input type="text" id="video-title" placeholder="اكتب اسم أو وصف بسيط للفيديو...">
+        </div>
+        <div class="form-group">
+            <label>اختر الفيديو من جهازك:</label>
+            <input type="file" id="video-file" accept="video/*">
+        </div>
+        <button class="upload-btn" id="upload-btn" onclick="uploadVideo()">رفع الفيديو الآن</button>
+        <div id="status-msg"></div>
+    </div>
+
+    <div class="video-grid" id="video-list">
+        <div class="empty-state">جاري تحميل الفيديوهات...</div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<script>
+    // ==========================================
+    // إعداداتك المربوطة وجاهزة
+    // ==========================================
+    const ADMIN_PASSWORD = "2982010"; // باسورد لوحة التحكم (تقدر تغيره لأي رقم تحبه)
+
+    const CLOUDINARY_CLOUD_NAME = "wglt9jpi";
+    const CLOUDINARY_UPLOAD_PRESET = "Video_video";
+
+    const firebaseConfig = {
+        databaseURL: "https://video-gallery-ece26-default-rtdb.firebaseio.com"
+    };
+    // ==========================================
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const videosRef = db.ref("my_videos");
+
+    let isAdmin = false;
+
+    function toggleAdmin() {
+        if (isAdmin) {
+            isAdmin = false;
+            document.getElementById("admin-panel").style.display = "none";
+            document.body.classList.remove("admin-mode");
+            return;
+        }
+
+        const pass = prompt("اكتب الباسورد للدخول للوحة التحكم:");
+        if (pass === ADMIN_PASSWORD) {
+            isAdmin = true;
+            document.getElementById("admin-panel").style.display = "block";
+            document.body.classList.add("admin-mode");
+        } else if (pass !== null) {
+            alert("الباسورد غلط!");
+        }
+    }
+
+    async function uploadVideo() {
+        const fileInput = document.getElementById("video-file");
+        const titleInput = document.getElementById("video-title");
+        const uploadBtn = document.getElementById("upload-btn");
+        const statusMsg = document.getElementById("status-msg");
+
+        const file = fileInput.files[0];
+        if (!file) {
+            alert("اختار فيديو الأول من جهازك!");
+            return;
+        }
+
+        uploadBtn.disabled = true;
+        statusMsg.innerText = "⏳ جاري رفع الفيديو... استنى لحد ما يخلص";
+
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+        try {
+            const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/video/upload`, {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (data.secure_url) {
+                await videosRef.push({
+                    title: titleInput.value.trim() || "فيديو جديد",
+                    url: data.secure_url,
+                    createdAt: Date.now()
+                });
+
+                statusMsg.innerText = "✅ تم رفع الفيديو ونشره بنجاح!";
+                fileInput.value = "";
+                titleInput.value = "";
+            } else {
+                statusMsg.innerText = "❌ حصلت مشكلة في الرفع: " + (data.error ? data.error.message : "تأكد من إعدادات Cloudinary");
+            }
+        } catch (error) {
+            statusMsg.innerText = "❌ خطأ في الاتصال بالإنترنت.";
+            console.error(error);
+        } finally {
+            uploadBtn.disabled = false;
+            setTimeout(() => { statusMsg.innerText = ""; }, 5000);
+        }
+    }
+
+    function deleteVideo(videoId) {
+        if (confirm("متأكد إنك عايز تمسح الفيديو ده من الموقع؟")) {
+            videosRef.child(videoId).remove();
+        }
+    }
+
+    videosRef.on("value", (snapshot) => {
+        const videoList = document.getElementById("video-list");
+        videoList.innerHTML = "";
+
+        const data = snapshot.val();
+        if (!data) {
+            videoList.innerHTML = '<div class="empty-state">مفيش فيديوهات مرفوعة حالياً.</div>';
+            return;
+        }
+
+        const keys = Object.keys(data).reverse();
+
+        keys.forEach((key) => {
+            const video = data[key];
+            const card = document.createElement("div");
+            card.className = "video-card";
+            card.innerHTML = `
+                <video controls preload="metadata" playsinline>
+                    <source src="${video.url}" type="video/mp4">
+                    متصفحك لا يدعم تشغيل الفيديو.
+                </video>
+                <div class="video-info">
+                    <span class="video-title">${video.title}</span>
+                    <button class="delete-btn" onclick="deleteVideo('${key}')">حذف 🗑️</button>
+                </div>
+            `;
+            videoList.appendChild(card);
+        });
+    });
+</script>
+
+</body>
+</html>
